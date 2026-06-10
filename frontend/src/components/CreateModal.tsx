@@ -1,0 +1,144 @@
+import { Sparkles, Upload, X } from "lucide-react";
+import React, { useState, type Dispatch, type SetStateAction } from "react";
+import MuscleSelector from "./MuscleSelector";
+import { useExerciseStore } from "../store/useExerciseStore";
+import toast from "react-hot-toast";
+
+const CreateModal = ({
+  openCreateModal,
+}: {
+  openCreateModal: Dispatch<SetStateAction<boolean>>;
+}) => {
+  const [name, setName] = useState<string>("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+
+  const { muscleGroups, setMuscleGroups } = useExerciseStore();
+  const { createExercise } = useExerciseStore();
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    // Validation
+    if (!name.trim()) {
+      toast.error("Exercise name is required");
+      return;
+    }
+    if (!imageFile) {
+      toast.error("Please select an image");
+      return;
+    }
+    if (muscleGroups.length === 0) {
+      toast.error("Please select at least one muscle group");
+      return;
+    }
+    const formData = new FormData();
+    formData.append("name", name.trim());
+    formData.append("image", imageFile!);
+
+    muscleGroups.forEach((muscle) => {
+      formData.append("muscleGroups[]", muscle);
+    });
+
+    await createExercise(formData);
+    openCreateModal(false);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+    }
+  };
+
+  const handleCloseModal = () => {
+    setName("");
+    setImageFile(null);
+    setMuscleGroups([]);
+    openCreateModal(false);
+  };
+  return (
+    <div className="absolute top-0 left-0 flex justify-center items-center">
+      <div
+        className="bg-black/30 w-screen h-screen"
+        onClick={handleCloseModal}
+        style={{ minHeight: document.body.scrollHeight }}
+      />
+      <form
+        onSubmit={(e) => handleSubmit(e)}
+        className="h-140  w-120 bg-white absolute flex  flex-col justify-center rounded-lg max-md:scale-75"
+      >
+        <div className="h-1/7 px-6  flex items-center justify-between ">
+          <div className=" flex items-center">
+            <div className="bg-zinc-200 p-2.5 rounded-lg mr-2">
+              <Sparkles size={18} className="text-black" />
+            </div>
+            <p className="text-xl font-bold text-black">Create New Exercise</p>
+          </div>
+          <X
+            className="cursor-pointer text-black "
+            size={18}
+            onClick={handleCloseModal}
+          />
+        </div>
+        <div className="h-5/7 w-full bg-zinc-300 px-7 py-7">
+          <div className="flex flex-col">
+            <label
+              htmlFor="name"
+              className="text-black text-sm mb-1
+            "
+            >
+              Exercise Name
+            </label>
+            <input
+              type="text"
+              name="name"
+              className="outline-0 border-zinc-500 border rounded-lg px-3 text-sm bg-zinc-800 text-zinc-400 py-3"
+              placeholder="Enter Exercise name..."
+              onChange={(e) => setName(e.target.value)}
+              value={name}
+            />
+          </div>
+          <div className="flex flex-col mt-3">
+            <label
+              htmlFor="image"
+              className="text-black text-sm mb-1  border flex justify-center items-center w-60   border-zinc-400 rounded-lg px-2 py-3 cursor-pointer"
+            >
+              <Upload className="mr-2" />
+              <span>
+                {imageFile
+                  ? `${imageFile?.name.slice(0, 20)}${imageFile.name.length > 20 ? "..." : ""}`
+                  : "Choose Image File"}
+              </span>
+            </label>
+            <input
+              type="file"
+              accept=".png, .jpg, .jpeg"
+              id="image"
+              placeholder="Enter Exercise Image"
+              onChange={(e) => handleFileChange(e)}
+              hidden
+            />
+          </div>
+          <div className="flex flex-col mt-2 relative">
+            <MuscleSelector />
+          </div>
+        </div>
+        <div className="h-1/7 flex justify-end items-center px-6">
+          <button
+            onClick={handleCloseModal}
+            className="border border-zinc-400 text-zinc-400 rounded-lg px-4 py-2.5 cursor-pointer mr-2  text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="from-blue-700   to-blue-500 bg-linear-to-r py-2.5  px-4 cursor-pointer text-sm font-semibold rounded-md "
+          >
+            Create Exercise
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+export default CreateModal;
